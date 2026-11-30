@@ -5,8 +5,8 @@
     "zh": "划词翻译"
   },
   "description": {
-    "en": "Translate English words in the DSH conversation from the right-click menu.",
-    "zh": "在 DSH 对话里右击英文单词即可翻译成中文。"
+    "en": "Translate any word in a DSH conversation in place — into Chinese or English — and hear English words aloud.",
+    "zh": "在 DSH 对话里就地翻译任意词句（中文或英文），英文单词还能听发音。"
   },
   "metadata": {
     "categories": {
