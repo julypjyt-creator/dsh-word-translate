@@ -19,10 +19,10 @@ Or from the Plugins page: **Discover** → search `dsh-word-translate` → Insta
 To list this plugin in the market (with its icon and localized description), add this index URL under Plugins → Discover → sources:
 
 ```
-https://cdn.jsdelivr.net/gh/julypjyt-creator/dsh-word-translate@main/market/index.json
+https://fastly.jsdelivr.net/gh/julypjyt-creator/dsh-word-translate@main/market/index.json
 ```
 
-`raw.githubusercontent.com` is frequently unreachable on mainland networks and DSH fails the index fetch after a 10 second timeout, so the metadata is served through the jsDelivr mirror; the icon path is relative and resolves through the same mirror. jsDelivr caches branch content, so edits to `market/index.json` can take a few minutes to show up.
+`raw.githubusercontent.com` is frequently unreachable on mainland networks and DSH fails the index fetch after a 10 second timeout, so the metadata is served through the jsDelivr mirror; the icon path is relative and resolves through the same mirror. jsDelivr caches branch content, so edits to `market/index.json` can take a few minutes to show up. If one jsDelivr host serves an old copy, the same path works on `fastly.jsdelivr.net` and `gcore.jsdelivr.net`; purging with `https://purge.jsdelivr.net/` clears the shared cache.
 
 ## Use
 

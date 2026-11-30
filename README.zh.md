@@ -19,10 +19,10 @@ dsh plugin add dsh-word-translate
 想让市场列出这个插件（带图标和中文简介），在「插件 → 发现 → 索引源」里添加：
 
 ```
-https://cdn.jsdelivr.net/gh/julypjyt-creator/dsh-word-translate@main/market/index.json
+https://fastly.jsdelivr.net/gh/julypjyt-creator/dsh-word-translate@main/market/index.json
 ```
 
-`raw.githubusercontent.com` 在国内网络经常连不上，DSH 拉索引超过 10 秒就会报 `Connect Timeout Error`，所以这里用 jsDelivr 镜像；索引里的图标是相对路径，同样走这个镜像。jsDelivr 对分支内容有缓存，改完 `market/index.json` 后可能几分钟才生效。
+`raw.githubusercontent.com` 在国内网络经常连不上，DSH 拉索引超过 10 秒就会报 `Connect Timeout Error`，所以这里用 jsDelivr 镜像；索引里的图标是相对路径，同样走这个镜像。jsDelivr 对分支内容有缓存，改完 `market/index.json` 后可能几分钟才生效；如果某一个 jsDelivr 域名还在发旧版本，把域名换成 `fastly.jsdelivr.net` 或 `gcore.jsdelivr.net` 即可，路径完全一样。
 
 ## 使用
 
