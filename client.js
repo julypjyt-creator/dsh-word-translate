@@ -113,22 +113,25 @@ window.__ModuleLoader__.load({
 
     /* ------------------------------------------------------------- position */
 
-    function origin() {
-      try {
-        const transport = window.__DSH_TRANSPORT__
-        if (transport && typeof transport.streamBaseUrl === 'string' && transport.streamBaseUrl !== '') {
-          return transport.streamBaseUrl.replace(/\/+$/, '')
-        }
-      } catch {}
-      try {
-        if (location.protocol === 'http:' || location.protocol === 'https:') return location.origin
-      } catch {}
-      return ''
-    }
-
     /* -------------------------------------------------------------- fetching */
 
     let sequence = 0
+
+    function candidates() {
+      const list = []
+      const add = (value) => {
+        if (typeof value !== 'string' || value === '') return
+        const clean = value.replace(/\/+$/, '')
+        if (clean !== '' && !list.includes(clean)) list.push(clean)
+      }
+      try {
+        add(window.__DSH_TRANSPORT__ && window.__DSH_TRANSPORT__.streamBaseUrl)
+      } catch {}
+      try {
+        if (location.protocol === 'http:' || location.protocol === 'https:') add(location.origin)
+      } catch {}
+      return list
+    }
 
     async function translate() {
       const text = state.word
@@ -136,14 +139,32 @@ window.__ModuleLoader__.load({
       const ticket = ++sequence
       patch({ status: 'loading', error: '', result: '' })
       try {
-        const base = origin()
-        if (base === '') throw new Error('host origin unavailable')
-        const response = await fetch(base + '/dsh-word-translate/translate', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ text, targetLanguage: 'zh-CN' }),
-          cache: 'no-store',
-        })
+        const bases = candidates()
+        if (bases.length === 0) throw new Error('host origin unavailable')
+        let response
+        let lastError
+        for (const base of bases) {
+          try {
+            response = await fetch(base + '/dsh-word-translate/translate', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ text, targetLanguage: 'zh-CN' }),
+              cache: 'no-store',
+            })
+            break
+          } catch (error) {
+            lastError = error
+            response = undefined
+          }
+        }
+        if (response === undefined) {
+          const where = String((lastError && lastError.message) || lastError)
+          let page = ''
+          try {
+            page = String(location.href || '')
+          } catch {}
+          throw new Error(where + ' @ ' + bases.join(' | ') + ' <- ' + page)
+        }
         if (!response.ok) throw new Error('HTTP ' + response.status)
         const payload = await response.json()
         if (ticket !== sequence || !state.open) return

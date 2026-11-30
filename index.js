@@ -17,6 +17,7 @@ export const inject = ['webServer']
 const BING_ENDPOINT = 'https://edge.microsoft.com/translate/translatetext'
 const GOOGLE_ENDPOINT = 'https://translate.googleapis.com/translate_a/single'
 
+const DESKTOP_ORIGINS = new Set(['dsh-app://app'])
 const MAX_TEXT_CHARS = 2000
 const MAX_BODY_BYTES = 16 * 1024
 const MAX_RESPONSE_BYTES = 1024 * 1024
@@ -28,9 +29,55 @@ const ROUTE_BASE = '/dsh-word-translate'
 const HEADERS = {
   'content-type': 'application/json; charset=utf-8',
   'cache-control': 'no-store',
-  'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'content-type',
+}
+
+/**
+ * Origins allowed to call these routes.
+ *
+ * The desktop shell serves the chat UI from its own custom protocol
+ * (`dsh-app://app`), so its requests reach the loopback server cross-origin and
+ * carry no session cookie; the browser build runs on the same origin as the
+ * server. Everything else is a foreign page: it gets no `access-control-allow-origin`
+ * and its preflight is refused, so the browser never delivers the request.
+ */
+function allowedOrigin(request) {
+  const origin = request.headers?.origin
+  if (typeof origin !== 'string' || origin === '') return ''
+  if (DESKTOP_ORIGINS.has(origin)) return origin
+  try {
+    return new URL(origin).host === request.headers?.host ? origin : ''
+  } catch {
+    return ''
+  }
+}
+
+/** CORS headers for a caller we accept, empty for everyone else. */
+function corsHeaders(request) {
+  const origin = request.headers?.origin
+  if (!origin || allowedOrigin(request) !== origin) return {}
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-headers': 'content-type',
+    vary: 'origin',
+  }
+}
+
+function admission(ctx, request) {
+  try {
+    const connection = ctx.get?.('connection')
+    if (connection && typeof connection.requestRejection === 'function') {
+      return connection.requestRejection(request) || 0
+    }
+  } catch {}
+  return 0
+}
+
+function blocked(ctx, request) {
+  const header = request.headers?.origin
+  if (typeof header === 'string' && header !== '' && allowedOrigin(request) !== header) return 403
+  if (header && allowedOrigin(request) === header && header.startsWith('dsh-app:')) return 0
+  return admission(ctx, request)
 }
 
 /** Simplified/Traditional Chinese need provider-specific tags. */
@@ -165,14 +212,24 @@ export function apply(ctx, config = {}) {
     kind: 'exact',
     path: ROUTE_BASE + '/translate',
     handler: async (request, response) => {
+      const cors = corsHeaders(request)
       const respond = (status, body, extra) => {
         const payload = JSON.stringify(body)
-        response.writeHead(status, Object.assign({}, HEADERS, { 'content-length': Buffer.byteLength(payload) }, extra))
+        response.writeHead(status, Object.assign({}, HEADERS, cors, { 'content-length': Buffer.byteLength(payload) }, extra))
         response.end(payload)
       }
       if (request.method === 'OPTIONS') {
-        response.writeHead(204, HEADERS)
+        if (request.headers?.origin && cors['access-control-allow-origin'] === undefined) {
+          respond(403, { ok: false, error: 'origin not allowed' })
+          return
+        }
+        response.writeHead(204, Object.assign({}, HEADERS, cors))
         response.end()
+        return
+      }
+      const verdict = blocked(ctx, request)
+      if (verdict) {
+        respond(verdict, { ok: false, error: 'unauthorized' }, cors)
         return
       }
       if (request.method !== 'POST') {
@@ -219,14 +276,17 @@ export function apply(ctx, config = {}) {
   const health = ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: ROUTE_BASE + '/health',
-    resource: async () => new Response(JSON.stringify({
-      ok: true,
-      plugin: name,
-      providers,
-      targetLanguage,
-      maxChars,
-      cached: cache.size,
-    }), { status: 200, headers: HEADERS }),
+    handler: (request, response) => {
+      const cors = corsHeaders(request)
+      const verdict = blocked(ctx, request)
+      const status = verdict || 200
+      const body = verdict
+        ? { ok: false, error: 'unauthorized' }
+        : { ok: true, plugin: name, providers, targetLanguage, maxChars, cached: cache.size }
+      const payload = JSON.stringify(body)
+      response.writeHead(status, Object.assign({}, HEADERS, { 'content-length': Buffer.byteLength(payload) }, cors))
+      response.end(payload)
+    },
   }), 'word translate: health')
 
   return () => {

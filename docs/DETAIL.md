@@ -22,6 +22,7 @@ When an unfamiliar English word shows up in a conversation, stop copying it else
 
 - An in-memory cache holds up to 500 lookups per profile, so repeated words answer instantly.
 - Each request times out after 10 seconds; text is capped at 2000 characters, and selections longer than 800 characters are translated up to the limit and marked as truncated.
+- Both routes accept only the desktop shell (`dsh-app://app`) and pages on the server's own origin; any other origin is refused at the preflight, so a page opened elsewhere cannot call them. Real web pages additionally pass the host's admission check.
 
 ## Configuration
 

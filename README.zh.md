@@ -53,7 +53,7 @@ https://cdn.jsdelivr.net/gh/julypjyt-creator/dsh-word-translate@main/market/inde
 - `POST /dsh-word-translate/translate`，请求体 `{"text": "...", "targetLanguage": "zh-CN"}`，返回 `{"ok": true, "translation": "...", "provider": "bing", "cached": false, "truncated": false}`。
 - `GET /dsh-word-translate/health`，返回当前提供方、目标语言与缓存条目数。
 
-两个路由和 DSH 其余 HTTP 路由一样只监听本机回环地址。单次请求 10 秒超时，响应体上限 1 MiB。
+两个路由和 DSH 其余 HTTP 路由一样只监听本机回环地址。只接受两类调用方：桌面外壳（它的界面跑在 `dsh-app://app` 这个自定义协议上，所以是跨源调用本机服务），以及和服务同源的浏览器页面。其他来源一律拿不到 `access-control-allow-origin`，预检也会被拒绝，浏览器根本不会发出请求——别处打开的网页用不了这两个路由。调用方是真的网页时，还会额外走宿主的准入检查（`connection.requestRejection`）。单次请求 10 秒超时，响应体上限 1 MiB。
 
 ## 已知限制
 

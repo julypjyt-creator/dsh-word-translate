@@ -53,7 +53,7 @@ The selected text is sent to an anonymous machine-translation endpoint: [Bing](h
 - `POST /dsh-word-translate/translate` with `{"text": "...", "targetLanguage": "zh-CN"}` returns `{"ok": true, "translation": "...", "provider": "bing", "cached": false, "truncated": false}`.
 - `GET /dsh-word-translate/health` reports the active providers, target language, and cache size.
 
-Both listen on the loopback interface only, like every other DSH HTTP route. One request times out after 10 seconds; the response body is capped at 1 MiB.
+Both listen on the loopback interface only, like every other DSH HTTP route. Only two callers are accepted: the desktop shell, which serves the chat UI from `dsh-app://app` and therefore calls the server cross-origin, and a browser page on the server's own origin. Every other origin gets no `access-control-allow-origin` and its preflight is refused, so the browser never sends the request — a page opened somewhere else cannot use the routes. When the caller is a real web page the host's own admission check (`connection.requestRejection`) is applied on top. One request times out after 10 seconds; the response body is capped at 1 MiB.
 
 ## Limitations
 

@@ -1,6 +1,6 @@
 {
   "name": "dsh-word-translate",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "在 DSH 对话里选中或指向任意英文单词，右击弹出「翻译成中文」卡片，中文释义就地显示，不用复制出去查。",
   "license": "MIT",
