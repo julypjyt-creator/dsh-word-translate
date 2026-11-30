@@ -26,9 +26,10 @@ https://cdn.jsdelivr.net/gh/julypjyt-creator/dsh-word-translate@main/market/inde
 
 ## 使用
 
-1. 在任意消息里选中一个英文单词；不选中也可以，鼠标停在单词上就行。
-2. 右击。原来的系统菜单会被替换成一张小卡片，显示你选中的词。
-3. 点 **翻译成中文**，译文显示在卡片里；**复制译文** 复制结果，**重试** 重新请求。
+1. 在任意消息里选中一个单词或一段话；不选中也可以，鼠标停在单词上就行。
+2. 右击。原来的系统菜单会被替换成一张小卡片，显示你选中的文本。
+3. 点 **翻译成中文** 或 **翻译成英文**，译文显示在卡片里；**复制译文** 复制结果，**重试** 重新请求。
+4. 选中的是英文单词/词组时，卡片标题栏的 🔊 或菜单里的 **发音** 会用有道词典的音频接口朗读它。
 
 按 `Esc`、点击卡片外部或滚动页面即可关闭。输入框、文本域和可编辑文本里的右击保持原生菜单，不影响输入。
 
@@ -41,12 +42,12 @@ https://cdn.jsdelivr.net/gh/julypjyt-creator/dsh-word-translate@main/market/inde
 | 键 | 含义 | 默认值 |
 | --- | --- | --- |
 | `providers` | 依次尝试的翻译提供方：`['bing']`、`['google']` 或两者 | `['bing', 'google']` |
-| `targetLanguage` | `zh-CN` 简体、`zh-TW` 繁体 | `zh-CN` |
+| `targetLanguage` | 菜单第一行的默认目标语言：`zh-CN` 简体、`zh-TW` 繁体 | `zh-CN` |
 | `maxChars` | 单次翻译的最大字符数（最多 2000） | `2000` |
 
 ## 隐私
 
-选中的文本会发送到匿名的机器翻译接口：[Bing](https://edge.microsoft.com/translate/translatetext) 优先、[Google](https://translate.googleapis.com/translate_a/single) 兜底。不做任何存储——译文只缓存在当前进程内存里（最多 500 条），插件不会把文本发到别处。关闭插件会一并移除右击卡片、两个路由和缓存。
+选中的文本会发送到匿名的机器翻译接口：[Bing](https://edge.microsoft.com/translate/translatetext) 优先、[Google](https://translate.googleapis.com/translate_a/single) 兜底。不做任何存储——译文只缓存在当前进程内存里（最多 500 条），插件不会把文本发到别处。点 🔊 只会把该单词发给 `dict.youdao.com` 取音频，不会把文本发到别处。关闭插件会一并移除右击卡片、两个路由和缓存。
 
 ## 接口
 

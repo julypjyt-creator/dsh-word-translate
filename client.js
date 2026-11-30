@@ -18,6 +18,8 @@ window.__ModuleLoader__.load({
     const DICTIONARIES = {
       zh: {
         translate: '翻译成中文',
+        translateEn: '翻译成英文',
+        speak: '发音',
         translating: '翻译中…',
         copy: '复制',
         copied: '已复制',
@@ -27,10 +29,12 @@ window.__ModuleLoader__.load({
         title: '划词翻译',
         failed: '翻译失败，请重试',
         truncated: '文本较长，已截断翻译',
-        noLetters: '没有可翻译的英文单词',
+        noLetters: '没有可翻译的文本',
       },
       en: {
         translate: 'Translate to Chinese',
+        translateEn: 'Translate to English',
+        speak: 'Pronounce',
         translating: 'Translating…',
         copy: 'Copy',
         copied: 'Copied',
@@ -40,7 +44,7 @@ window.__ModuleLoader__.load({
         title: 'Word translate',
         failed: 'Translation failed. Try again.',
         truncated: 'Long text was truncated before translating',
-        noLetters: 'No English word to translate',
+        noLetters: 'Nothing to translate',
       },
     }
 
@@ -85,6 +89,7 @@ window.__ModuleLoader__.load({
       provider: '',
       truncated: false,
       copied: false,
+      target: 'zh-CN',
     }
 
     const subscribers = new Set()
@@ -108,7 +113,7 @@ window.__ModuleLoader__.load({
         copyTimer = undefined
       }
       if (!state.open) return
-      patch({ open: false, status: 'menu', result: '', error: '', provider: '', truncated: false, copied: false })
+      patch({ open: false, status: 'menu', result: '', error: '', provider: '', truncated: false, copied: false, target: 'zh-CN' })
     }
 
     /* ------------------------------------------------------------- position */
@@ -133,11 +138,12 @@ window.__ModuleLoader__.load({
       return list
     }
 
-    async function translate() {
+    async function translate(target) {
       const text = state.word
       if (text === '') return
+      const language = target === 'en' ? 'en' : 'zh-CN'
       const ticket = ++sequence
-      patch({ status: 'loading', error: '', result: '' })
+      patch({ status: 'loading', target: language, error: '', result: '' })
       try {
         const bases = candidates()
         if (bases.length === 0) throw new Error('host origin unavailable')
@@ -148,7 +154,7 @@ window.__ModuleLoader__.load({
             response = await fetch(base + '/dsh-word-translate/translate', {
               method: 'POST',
               headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ text, targetLanguage: 'zh-CN' }),
+              body: JSON.stringify({ text, targetLanguage: language }),
               cache: 'no-store',
             })
             break
@@ -204,6 +210,15 @@ window.__ModuleLoader__.load({
       }, 1400)
     }
 
+    /** Play the word through Youdao's dictionary audio (US English). */
+    function speak(text) {
+      try {
+        const audio = new Audio('https://dict.youdao.com/dictvoice?type=2&audio=' + encodeURIComponent(text))
+        const playing = audio.play()
+        if (playing && typeof playing.catch === 'function') playing.catch(() => {})
+      } catch {}
+    }
+
     /* -------------------------------------------------------------- triggers */
 
     function editable(target) {
@@ -244,7 +259,7 @@ window.__ModuleLoader__.load({
 
     function open(word, x, y) {
       if (cardElement !== null && !state.open) cardElement = null
-      patch({ open: true, x, y, word, status: 'menu', result: '', error: '', provider: '', truncated: false, copied: false })
+      patch({ open: true, x, y, word, status: 'menu', result: '', error: '', provider: '', truncated: false, copied: false, target: 'zh-CN' })
     }
 
     function onContextMenu(event) {
@@ -257,7 +272,7 @@ window.__ModuleLoader__.load({
       if (selection !== null && !selection.isCollapsed) text = selection.toString()
       if (text.trim() === '') text = wordAt(event.clientX, event.clientY)
       text = text.replace(/\s+/g, ' ').trim()
-      if (text === '' || !/[A-Za-z]/.test(text)) return
+      if (text === '' || !/\p{L}/u.test(text)) return
       event.preventDefault()
       event.stopPropagation()
       event.stopImmediatePropagation()
@@ -310,8 +325,16 @@ window.__ModuleLoader__.load({
         ? { left, bottom: Math.max(8, vh - state.y + 6) }
         : { left, top: Math.max(8, state.y + 6) }
 
+      const english = /^[A-Za-z][A-Za-z'’\-\s]*$/.test(state.word)
       const head = h('div', { className: 'wt-head', key: 'head' },
         h('span', { className: 'wt-word', title: state.word }, state.word),
+        english ? h('button', {
+          className: 'wt-icon',
+          type: 'button',
+          title: t('speak'),
+          'aria-label': t('speak'),
+          onClick: () => speak(state.word),
+        }, '🔊') : null,
         h('button', {
           className: 'wt-icon',
           type: 'button',
@@ -325,8 +348,12 @@ window.__ModuleLoader__.load({
       let foot = null
       if (state.status === 'menu') {
         body = h('div', { className: 'wt-menu', key: 'menu' },
-          h('button', { className: 'wt-item wt-item-primary', type: 'button', onClick: () => void translate() },
+          h('button', { className: 'wt-item wt-item-primary', type: 'button', onClick: () => void translate('zh-CN') },
             h('span', { className: 'wt-item-label' }, t('translate'))),
+          h('button', { className: 'wt-item', type: 'button', onClick: () => void translate('en') },
+            h('span', { className: 'wt-item-label' }, t('translateEn'))),
+          english ? h('button', { className: 'wt-item', type: 'button', onClick: () => speak(state.word) },
+            h('span', { className: 'wt-item-label' }, t('speak'))) : null,
           h('button', { className: 'wt-item', type: 'button', onClick: () => void copy(state.word) },
             h('span', { className: 'wt-item-label' }, t('copy'))),
         )
@@ -339,16 +366,17 @@ window.__ModuleLoader__.load({
         body = h('div', { className: 'wt-body', key: 'error' },
           h('div', { className: 'wt-error' }, state.error || t('failed')))
         foot = h('div', { className: 'wt-foot', key: 'foot' },
-          h('button', { className: 'wt-link', type: 'button', onClick: () => void translate() }, t('retry')),
+          h('button', { className: 'wt-link', type: 'button', onClick: () => void translate(state.target) }, t('retry')),
           h('span', { className: 'wt-spacer' }))
       } else {
         body = h('div', { className: 'wt-body', key: 'result' },
-          h('div', { className: 'wt-result', lang: 'zh-CN' }, state.result),
+          h('div', { className: 'wt-result', lang: state.target === 'en' ? 'en' : 'zh-CN' }, state.result),
           state.truncated ? h('div', { className: 'wt-note' }, t('truncated')) : null)
         foot = h('div', { className: 'wt-foot', key: 'foot' },
           h('button', { className: 'wt-link', type: 'button', onClick: () => void copy(state.result) },
             state.copied ? t('copied') : t('copyResult')),
-          h('button', { className: 'wt-link', type: 'button', onClick: () => void translate() }, t('retry')),
+          h('button', { className: 'wt-link', type: 'button', onClick: () => void translate(state.target) }, t('retry')),
+          state.target === 'en' && english ? h('button', { className: 'wt-link', type: 'button', onClick: () => speak(state.word) }, t('speak')) : null,
           h('span', { className: 'wt-spacer' }),
           state.provider !== '' ? h('span', { className: 'wt-provider' }, state.provider) : null)
       }

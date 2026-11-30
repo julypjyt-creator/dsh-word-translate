@@ -26,9 +26,10 @@ https://cdn.jsdelivr.net/gh/julypjyt-creator/dsh-word-translate@main/market/inde
 
 ## Use
 
-1. Select an English word in any message, or just point at it — the plugin also picks up the word under the pointer when nothing is selected.
-2. Right-click. The native menu is replaced by a small card showing the chosen word.
-3. Choose **翻译成中文**. The translation appears in the card; **复制译文** copies it and **重试** asks again.
+1. Select a word or a phrase in any message, or just point at it — the plugin also picks up the word under the pointer when nothing is selected.
+2. Right-click. The native menu is replaced by a small card showing the chosen text.
+3. Choose **翻译成中文** or **翻译成英文**. The translation appears in the card; **复制译文** copies it and **重试** asks again.
+4. For an English word or phrase, the speaker button (🔊) in the card header, or **发音** in the menu, plays its pronunciation through Youdao's dictionary audio.
 
 Press `Esc`, click outside the card, or scroll to dismiss it. Right-clicks inside input boxes, text areas, and editable text are left to the browser, so the composer keeps its own menu.
 
@@ -41,12 +42,12 @@ Optional, in the profile's `cordis.patch.yml` under this plugin's `config`:
 | Key | Meaning | Default |
 | --- | --- | --- |
 | `providers` | Providers to try in order: `['bing']`, `['google']`, or both | `['bing', 'google']` |
-| `targetLanguage` | `zh-CN` (Simplified) or `zh-TW` (Traditional) | `zh-CN` |
+| `targetLanguage` | Default target for the menu's first row: `zh-CN` (Simplified) or `zh-TW` (Traditional) | `zh-CN` |
 | `maxChars` | Longest text translated in one request (at most 2000) | `2000` |
 
 ## Privacy
 
-The selected text is sent to an anonymous machine-translation endpoint: [Bing](https://edge.microsoft.com/translate/translatetext) first, [Google](https://translate.googleapis.com/translate_a/single) as a fallback. Nothing is stored — results are cached in memory only for the current process (at most 500 entries), and the plugin sends no text anywhere else. Turning the plugin off removes the right-click card, both routes, and the cache.
+The selected text is sent to an anonymous machine-translation endpoint: [Bing](https://edge.microsoft.com/translate/translatetext) first, [Google](https://translate.googleapis.com/translate_a/single) as a fallback. Nothing is stored — results are cached in memory only for the current process (at most 500 entries), and the plugin sends no text anywhere else. Pressing the speaker button only requests the audio for that word from `dict.youdao.com`; no text is sent anywhere else. Turning the plugin off removes the right-click card, both routes, and the cache.
 
 ## Endpoints
 

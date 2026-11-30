@@ -83,6 +83,7 @@ function blocked(ctx, request) {
 /** Simplified/Traditional Chinese need provider-specific tags. */
 function language(tag, provider) {
   const lower = String(tag || 'zh-CN').toLowerCase()
+  if (!lower.startsWith('zh')) return lower.split('-')[0]
   const traditional = ['zh-tw', 'zh-hk', 'zh-mo', 'zh-hant'].includes(lower)
   if (provider === 'google') return traditional ? 'zh-TW' : 'zh-CN'
   return traditional ? 'zh-Hant' : 'zh-Hans'
@@ -252,8 +253,8 @@ export function apply(ctx, config = {}) {
         respond(400, { ok: false, error: 'empty text' })
         return
       }
-      if (!/[A-Za-z]/.test(text)) {
-        respond(400, { ok: false, error: 'no Latin letters to translate' })
+      if (!/\p{L}/u.test(text)) {
+        respond(400, { ok: false, error: 'nothing to translate' })
         return
       }
       const target = typeof payload?.targetLanguage === 'string' ? payload.targetLanguage : targetLanguage

@@ -1,8 +1,8 @@
 {
   "name": "dsh-word-translate",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
-  "description": "在 DSH 对话里选中或指向任意英文单词，右击弹出「翻译成中文」卡片，中文释义就地显示，不用复制出去查。",
+  "description": "在 DSH 对话里选中或指向任意单词，右击弹出卡片：可翻译成中文、翻译成英文，英文单词还能听发音；不需要 API Key，也不消耗模型 token；输入框保持原生右键菜单。",
   "license": "MIT",
   "author": "Jiang Yu <julypjyt@gmail.com>",
   "homepage": "https://github.com/julypjyt-creator/dsh-word-translate#readme",
